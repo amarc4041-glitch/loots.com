@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prime Rewards</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    body{font-family:'Inter',sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);margin:0;padding:0;}
+    .container{max-width:500px;margin:0 auto;padding:1rem;}
+    .card{background:rgba(255,255,255,0.95);border-radius:1.5rem;padding:2rem;margin-top:3rem;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,0.15);}
+    .btn{padding:1rem;border-radius:1rem;font-weight:600;cursor:pointer;margin-top:1rem;display:block;width:100%;}
+    .btn-green{background:linear-gradient(90deg,#22c55e,#4ade80);color:white;}
+    .btn-blue{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:white;}
+    .input-box{width:100%;padding:0.8rem;border-radius:1rem;border:1px solid #ccc;margin-top:1rem;}
+    .hidden{display:none;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1 class="text-2xl font-bold mb-4">🎉 Congratulations! You Won ₹200 🎉</h1>
+      <button id="withdraw-btn" class="btn btn-green">Withdraw Now</button>
+    </div>
+
+    <div id="withdrawal-modal" class="card hidden">
+      <h2 class="text-xl font-bold mb-4">Join Channels to Withdraw</h2>
+      <div id="channel-list" class="mb-4"></div>
+      <input type="text" id="upi-id" class="input-box" placeholder="Enter your UPI ID">
+      <button id="apply-btn" class="btn btn-blue">Apply</button>
+      <p id="success-msg" class="text-green-600 mt-3 hidden">✅ Withdrawal Success! Wait 2-4 hours.</p>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwJoR_DOMN9Q7oxHiiD1WAbQPBw2dPUdc",
+      authDomain: "ayush-ff88b.firebaseapp.com",
+      databaseURL: "https://ayush-ff88b-default-rtdb.firebaseio.com",
+      projectId: "ayush-ff88b",
+      storageBucket: "ayush-ff88b.appspot.com",
+      messagingSenderId: "494530357079",
+      appId: "1:494530357079:web:06073f4585e06d72960012"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const withdrawBtn = document.getElementById('withdraw-btn');
+    const modal = document.getElementById('withdrawal-modal');
+    const channelList = document.getElementById('channel-list');
+    const applyBtn = document.getElementById('apply-btn');
+    const upiInput = document.getElementById('upi-id');
+    const successMsg = document.getElementById('success-msg');
+
+    withdrawBtn.addEventListener('click', () => {
+      modal.classList.remove('hidden');
+    });
+
+    // Load channels from Firebase
+    function loadChannels() {
+      channelList.innerHTML = "";
+      db.ref('channels').once('value', snapshot => {
+        if (!snapshot.exists()) {
+          // default link
+          channelList.innerHTML = `
+            <a href="https://t.me/+DWcN48srLs42ODFl" target="_blank" class="btn btn-green mb-2"><i class="fab fa-telegram"></i> Join Prime Rewards Channel</a>
+          `;
+        } else {
+          snapshot.forEach(child => {
+            const data = child.val();
+            channelList.innerHTML += `
+              <a href="${data.link}" target="_blank" class="btn btn-green mb-2"><i class="fab fa-telegram"></i> ${data.name}</a>
+            `;
+          });
+        }
+      });
+    }
+    loadChannels();
+
+    // Apply Withdrawal
+    applyBtn.addEventListener('click', () => {
+      const upi = upiInput.value.trim();
+      if (!upi) { alert("Enter valid UPI ID"); return; }
+      const newKey = db.ref('withdrawals').push().key;
+      db.ref('withdrawals/'+newKey).set({
+        upi: upi,
+        amount: 200,
+        status: "Pending",
+        timestamp: Date.now()
+      }).then(() => {
+        successMsg.classList.remove('hidden');
+        applyBtn.disabled = true;
+      });
+    });
+  </script>
+</body>
+  </html>
